@@ -18,7 +18,8 @@
             android:layout_height="wrap_content"
             app:cardCornerRadius="24dp"
             app:cardBackgroundColor="?attr/colorPrimary"
-            app:cardElevation="6dp">
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -84,6 +85,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             app:cardCornerRadius="18dp"
+            app:cardElevation="0dp"
             app:cardBackgroundColor="?attr/colorSurface"
             app:strokeWidth="1dp"
             app:strokeColor="?attr/colorOutlineVariant">
@@ -137,6 +139,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             app:cardCornerRadius="18dp"
+            app:cardElevation="0dp"
             app:cardBackgroundColor="?attr/colorSurface"
             app:strokeWidth="1dp"
             app:strokeColor="?attr/colorOutlineVariant">
@@ -147,22 +150,74 @@
                 android:orientation="vertical"
                 android:padding="14dp">
 
-                <TextView
-                    android:id="@+id/tvBowler"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="🎯 Bowler: Select"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textStyle="bold"/>
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-                <TextView
-                    android:id="@+id/tvThisOver"
+                    <TextView
+                        android:id="@+id/tvBowler"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="🎯 Bowler: Select"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textStyle="bold"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Over Runs"
+                        android:textSize="11sp"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:layout_marginEnd="6dp"/>
+
+                    <TextView
+                        android:id="@+id/tvOverRunsCircle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:minWidth="30dp"
+                        android:paddingHorizontal="8dp"
+                        android:gravity="center"
+                        android:text="0"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="?attr/colorOnPrimaryContainer"
+                        android:background="@drawable/bg_over_ball_circle"
+                        android:backgroundTint="?attr/colorPrimaryContainer"/>
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="This Over: "
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp"
-                    android:layout_marginTop="4dp"/>
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="8dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="This Over:"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"/>
+
+                    <HorizontalScrollView
+                        android:id="@+id/hsvThisOver"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/llThisOverBalls"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"/>
+                    </HorizontalScrollView>
+                </LinearLayout>
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
@@ -248,6 +303,9 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:text="Wicket"
+                android:elevation="0dp"
+                android:stateListAnimator="@null"
+                app:elevation="0dp"
                 app:backgroundTint="?attr/colorSecondary"/>
 
             <com.google.android.material.button.MaterialButton
@@ -305,6 +363,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Finish"
+            android:elevation="0dp"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
             app:backgroundTint="?attr/colorPrimary"
             android:textColor="?attr/colorOnPrimary"
             app:rippleColor="?attr/colorPrimaryContainer"/>

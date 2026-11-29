@@ -45,13 +45,58 @@
             android:orientation="vertical"
             android:padding="20dp">
 
+            <!-- SAVED PLAYERS QUICK PICK -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvSavedPlayers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Saved Players"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="?android:attr/textColorPrimary"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Tap a player to fill the next slot"
+                        android:textSize="12sp"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="10dp"/>
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupSavedPlayers"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:chipSpacingHorizontal="8dp"
+                        app:chipSpacingVertical="4dp"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- PLAYER LIST CARD -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="24dp"
-                app:cardElevation="6dp"
-                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 android:padding="16dp">
 
                 <LinearLayout
@@ -75,18 +120,11 @@
                 android:layout_height="64dp"
                 android:text="Continue"
                 android:textStyle="bold"
+                android:elevation="0dp"
+                android:stateListAnimator="@null"
+                app:elevation="0dp"
                 android:layout_marginTop="20dp"
                 app:cornerRadius="32dp"/>
-
-            <!-- SECONDARY BUTTON -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDummyPlayers"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Fill Dummy Names"
-                android:textColor="?android:attr/textColorSecondary"
-                android:layout_marginTop="6dp"/>
 
         </LinearLayout>
 

@@ -14,8 +14,12 @@
         app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbarMatchSetup"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:navigationIconTint="?android:attr/textColorPrimary"
+            app:navigationContentDescription="Back"
             app:title="Match Details"
             app:titleCentered="true"
             app:titleTextColor="?android:attr/textColorPrimary"/>
@@ -33,13 +37,49 @@
             android:orientation="vertical"
             android:padding="20dp">
 
+            <!-- TOSS ALREADY DONE BANNER (when launched from Toss Only) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvTossInfoBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone"
+                app:cardCornerRadius="16dp"
+                app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvTossInfoTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Toss Already Done"
+                        android:textStyle="bold"
+                        android:textSize="15sp"
+                        android:textColor="?attr/colorOnPrimaryContainer"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Enter the toss-winning team name in Team A. Toss will be skipped after player setup."
+                        android:textSize="13sp"
+                        android:textColor="?attr/colorOnPrimaryContainer"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- FORM CARD -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="20dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardElevation="4dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                app:cardElevation="0dp"
                 app:strokeWidth="0dp">
 
                 <LinearLayout
@@ -50,6 +90,7 @@
 
                     <!-- Team A -->
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilTeamA"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -86,14 +127,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/common_player_hint"
-                        android:layout_marginBottom="12dp"
-                        app:helperText="@string/common_player_helper">
+                        android:layout_marginBottom="12dp">
 
-                        <com.google.android.material.textfield.TextInputEditText
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/etCommonPlayer"
+                            style="@style/Widget.Material3.AutoCompleteTextView.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textCapWords"
+                            android:completionThreshold="1"
                             android:textColor="?android:attr/textColorPrimary"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -140,6 +182,49 @@
                         android:checked="true"
                         android:textColor="?android:attr/textColorPrimary"/>
 
+                    <!-- Toss Winner Decision (when launched from Toss Only) -->
+                    <LinearLayout
+                        android:id="@+id/llTossWinnerChoice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginTop="8dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Toss Winner (Team A) chose to:"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="?android:attr/textColorPrimary"/>
+
+                        <RadioGroup
+                            android:id="@+id/rgTossDecision"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginTop="4dp">
+
+                            <com.google.android.material.radiobutton.MaterialRadioButton
+                                android:id="@+id/rbBatFirst"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:checked="true"
+                                android:text="Bat First"
+                                android:textColor="?android:attr/textColorPrimary"/>
+
+                            <com.google.android.material.radiobutton.MaterialRadioButton
+                                android:id="@+id/rbBowlFirst"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Bowl First"
+                                android:textColor="?android:attr/textColorPrimary"/>
+                        </RadioGroup>
+                    </LinearLayout>
+
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
@@ -151,18 +236,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
                 android:text="Next: Team A Players"
+                android:elevation="0dp"
+                android:stateListAnimator="@null"
+                app:elevation="0dp"
                 android:layout_marginTop="24dp"
                 app:cornerRadius="32dp"/>
-
-            <!-- SECONDARY BUTTON -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDummy"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Fill Dummy Data"
-                android:textColor="?android:attr/textColorSecondary"
-                android:layout_marginTop="8dp"/>
 
         </LinearLayout>
 

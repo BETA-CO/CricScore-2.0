@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
+        android:name=".CricScoreApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -32,6 +33,7 @@
         <activity android:name=".activity.ResultActivity" />
         <activity android:name=".activity.MatchHistoryActivity" />
         <activity android:name=".activity.RulesActivity" />
+        <activity android:name=".activity.PlayerStatsActivity" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

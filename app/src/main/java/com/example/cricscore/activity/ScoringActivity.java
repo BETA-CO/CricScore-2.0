@@ -1,18 +1,28 @@
 package com.example.cricscore.activity;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.cricscore.MainActivity;
 import com.example.cricscore.R;
 import com.example.cricscore.dataBase.AppDatabase;
+import com.example.cricscore.dataBase.LiveMatchStore;
 import com.example.cricscore.dataTypes.Match;
+import com.google.android.material.color.MaterialColors;
 import com.google.gson.Gson;
 
 import java.io.Serializable;
@@ -32,6 +42,7 @@ public class ScoringActivity extends AppCompatActivity {
     private List<String> playersA = new ArrayList<>(), playersB = new ArrayList<>();
     private int totalOvers;
     private int maxWicketsA, maxWicketsB;
+    private int initialTotalOvers, initialMaxWicketsA, initialMaxWicketsB;
     private boolean enableDotOptions;
     
     private int scoreA = 0, wicketsA = 0, ballsA = 0;
@@ -68,9 +79,16 @@ public class ScoringActivity extends AppCompatActivity {
     private boolean currentOverHasExtras = false; 
     
     private Set<String> outPlayers = new HashSet<>();
+    private Set<String> battedPlayers = new HashSet<>();
+    private Map<String, Integer> retiredAtWickets = new HashMap<>();
 
-    private TextView tvCurrentInnings, tvScore, tvOvers, tvRunRate, tvStriker, tvNonStriker, tvBowler, tvThisOver, tvTargetStatus;
+    private TextView tvCurrentInnings, tvScore, tvOvers, tvRunRate, tvStriker, tvNonStriker, tvBowler, tvOverRunsCircle, tvTargetStatus;
+    private LinearLayout llThisOverBalls;
+    private HorizontalScrollView hsvThisOver;
     private AppDatabase db;
+    private AlertDialog endMatchDialog;
+    private boolean isMatchSaving = false;
+    private boolean isMatchClosing = false;
 
     public static class PlayerStats implements Serializable {
         public String name;
@@ -88,30 +106,40 @@ public class ScoringActivity extends AppCompatActivity {
         public int stumpings;
         public int runOuts;
 
+        public PlayerStats() {
+            this.dismissal = "DNB";
+        }
+
         public PlayerStats(String name) {
             this.name = name;
             this.dismissal = "DNB";
         }
     }
 
-    private static class ScoreState {
-        final int sA, wA, bA, sB, wB, bB;
-        final boolean inn1;
-        final String striker, nonStriker, bowler;
-        final Map<String, Integer> bRuns, ballsPlayed, bFours, bSixes;
-        final Map<String, Integer> boRuns, boWickets, boBalls, boMaidens;
-        final Map<String, Integer> fCatches, fStumpings, fRunOuts;
-        final List<String> overHistory;
-        final Set<String> outPlayers;
-        final Map<String, String> dismissals;
-        final int cOverRuns;
+    public static class ScoreState {
+        public int sA, wA, bA, sB, wB, bB;
+        public boolean inn1;
+        public String striker, nonStriker, bowler;
+        public Map<String, Integer> bRuns, ballsPlayed, bFours, bSixes;
+        public Map<String, Integer> boRuns, boWickets, boBalls, boMaidens;
+        public Map<String, Integer> fCatches, fStumpings, fRunOuts;
+        public List<String> overHistory;
+        public Set<String> outPlayers;
+        public Set<String> battedPlayers;
+        public Map<String, Integer> retiredAtWickets;
+        public Map<String, String> dismissals;
+        public int cOverRuns;
+        public boolean cOverHasExtras;
 
-        ScoreState(int sA, int wA, int bA, int sB, int wB, int bB, boolean inn1, 
+        public ScoreState() {
+        }
+
+        public ScoreState(int sA, int wA, int bA, int sB, int wB, int bB, boolean inn1, 
                    String striker, String nonStriker, String bowler,
                    Map<String, Integer> bRuns, Map<String, Integer> ballsPlayed, Map<String, Integer> bFours, Map<String, Integer> bSixes,
                    Map<String, Integer> boRuns, Map<String, Integer> boWickets, Map<String, Integer> boBalls, Map<String, Integer> boMaidens,
                    Map<String, Integer> fCatches, Map<String, Integer> fStumpings, Map<String, Integer> fRunOuts,
-                   List<String> overHistory, Set<String> outPlayers, Map<String, String> dismissals, int cOverRuns) {
+                   List<String> overHistory, Set<String> outPlayers, Set<String> battedPlayers, Map<String, Integer> retiredAtWickets, Map<String, String> dismissals, int cOverRuns, boolean cOverHasExtras) {
             this.sA = sA; this.wA = wA; this.bA = bA;
             this.sB = sB; this.wB = wB; this.bB = bB;
             this.inn1 = inn1;
@@ -131,29 +159,38 @@ public class ScoringActivity extends AppCompatActivity {
             this.fRunOuts = new HashMap<>(fRunOuts);
             this.overHistory = new ArrayList<>(overHistory);
             this.outPlayers = new HashSet<>(outPlayers);
+            this.battedPlayers = new HashSet<>(battedPlayers);
+            this.retiredAtWickets = new HashMap<>(retiredAtWickets);
             this.dismissals = new HashMap<>(dismissals);
             this.cOverRuns = cOverRuns;
+            this.cOverHasExtras = cOverHasExtras;
         }
     }
-    private final List<ScoreState> history = new ArrayList<>();
+    private List<ScoreState> history = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_scoring);
 
-        teamA = getIntent().getStringExtra("teamA");
-        teamB = getIntent().getStringExtra("teamB");
-        commonPlayer = getIntent().getStringExtra("commonPlayer");
-        String pA = getIntent().getStringExtra("playersA");
-        String pB = getIntent().getStringExtra("playersB");
-        totalOvers = getIntent().getIntExtra("totalOvers", 5);
-        maxWicketsA = getIntent().getIntExtra("maxWicketsA", 10);
-        maxWicketsB = getIntent().getIntExtra("maxWicketsB", 10);
-        enableDotOptions = getIntent().getBooleanExtra("enableDotOptions", true);
+        boolean shouldRestore = getIntent().getBooleanExtra("resumeDraft", false)
+                || (savedInstanceState != null && savedInstanceState.getBoolean("restore_from_draft", false));
 
-        playersA = parsePlayers(pA, teamA, maxWicketsA + 1);
-        playersB = parsePlayers(pB, teamB, maxWicketsB + 1);
+        if (shouldRestore) {
+            LiveMatchStore.Draft draft = LiveMatchStore.loadDraft(this);
+            if (draft != null) {
+                applyDraft(draft);
+            } else {
+                initFromIntent();
+            }
+        } else {
+            initFromIntent();
+        }
+
+        if (teamA == null || teamB == null) {
+            finish();
+            return;
+        }
 
         db = AppDatabase.getDatabase(this);
 
@@ -164,7 +201,9 @@ public class ScoringActivity extends AppCompatActivity {
         tvStriker = findViewById(R.id.tvStriker);
         tvNonStriker = findViewById(R.id.tvNonStriker);
         tvBowler = findViewById(R.id.tvBowler);
-        tvThisOver = findViewById(R.id.tvThisOver);
+        tvOverRunsCircle = findViewById(R.id.tvOverRunsCircle);
+        llThisOverBalls = findViewById(R.id.llThisOverBalls);
+        hsvThisOver = findViewById(R.id.hsvThisOver);
         tvTargetStatus = findViewById(R.id.tvTargetStatus);
 
         tvStriker.setOnClickListener(v -> showPlayerPicker(0));
@@ -172,6 +211,10 @@ public class ScoringActivity extends AppCompatActivity {
         tvBowler.setOnClickListener(v -> showPlayerPicker(2));
 
         findViewById(R.id.btnSwap).setOnClickListener(v -> {
+            if (currentStriker.equals("Select") || currentNonStriker.equals("Select")) {
+                Toast.makeText(this, "Select both batters first", Toast.LENGTH_SHORT).show();
+                return;
+            }
             saveState();
             rotateStrike();
             updateUI();
@@ -203,26 +246,219 @@ public class ScoringActivity extends AppCompatActivity {
 
         findViewById(R.id.btnUndo).setOnClickListener(v -> undo());
         findViewById(R.id.btnStopMatch).setOnClickListener(v -> showStopMatchDialog());
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                showEndMatchOnBackDialog();
+            }
+        });
         
         // Hide 1D and 2D buttons if option is disabled
         if (!enableDotOptions) {
             findViewById(R.id.btn1D).setVisibility(View.GONE);
             findViewById(R.id.btn2D).setVisibility(View.GONE);
         }
+
+        if (shouldRestore && !isInnings1 && scoreA == scoreB && !isSuperOver
+                && (wicketsB >= maxWicketsB || ballsB >= totalOvers * 6)) {
+            showSuperOverDialog();
+        }
+    }
+
+    private void showEndMatchOnBackDialog() {
+        if (endMatchDialog != null && endMatchDialog.isShowing()) {
+            return;
+        }
+        endMatchDialog = new AlertDialog.Builder(this)
+                .setTitle("End Match?")
+                .setMessage("Do you want to end the match? All current progress will be lost.")
+                .setCancelable(false)
+                .setPositiveButton("Yes", (dialog, which) -> exitToHome())
+                .setNegativeButton("No", null)
+                .show();
     }
 
     private void showStopMatchDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("Cancel Match?")
                 .setMessage("Are you sure you want to stop this match? All current progress will be lost and no data will be saved.")
-                .setPositiveButton("Stop Match", (dialog, which) -> {
-                    Intent intent = new Intent(ScoringActivity.this, MainActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(intent);
-                    finish();
-                })
+                .setPositiveButton("Stop Match", (dialog, which) -> exitToHome())
                 .setNegativeButton("Continue Scoring", null)
                 .show();
+    }
+
+    private void exitToHome() {
+        isMatchClosing = true;
+        LiveMatchStore.clearDraft(this);
+        Intent intent = new Intent(ScoringActivity.this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+        finish();
+    }
+
+    private void initFromIntent() {
+        teamA = getIntent().getStringExtra("teamA");
+        teamB = getIntent().getStringExtra("teamB");
+        commonPlayer = getIntent().getStringExtra("commonPlayer");
+        String pA = getIntent().getStringExtra("playersA");
+        String pB = getIntent().getStringExtra("playersB");
+        totalOvers = getIntent().getIntExtra("totalOvers", 5);
+        maxWicketsA = getIntent().getIntExtra("maxWicketsA", 10);
+        maxWicketsB = getIntent().getIntExtra("maxWicketsB", 10);
+        initialTotalOvers = totalOvers;
+        initialMaxWicketsA = maxWicketsA;
+        initialMaxWicketsB = maxWicketsB;
+        enableDotOptions = getIntent().getBooleanExtra("enableDotOptions", true);
+
+        playersA = parsePlayers(pA, teamA, maxWicketsA + 1);
+        playersB = parsePlayers(pB, teamB, maxWicketsB + 1);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (!isMatchSaving && !isMatchClosing && teamA != null && teamB != null) {
+            saveLiveDraft();
+            outState.putBoolean("restore_from_draft", true);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (!isMatchSaving && !isMatchClosing && teamA != null && teamB != null) {
+            saveLiveDraft();
+        }
+    }
+
+    private void saveLiveDraft() {
+        if (isMatchSaving || isMatchClosing || teamA == null || teamB == null) return;
+        LiveMatchStore.saveDraft(this, buildDraft());
+    }
+
+    private LiveMatchStore.Draft buildDraft() {
+        LiveMatchStore.Draft d = new LiveMatchStore.Draft();
+        d.teamA = teamA;
+        d.teamB = teamB;
+        d.commonPlayer = commonPlayer;
+        d.playersA = new ArrayList<>(playersA);
+        d.playersB = new ArrayList<>(playersB);
+        d.totalOvers = totalOvers;
+        d.maxWicketsA = maxWicketsA;
+        d.maxWicketsB = maxWicketsB;
+        d.initialTotalOvers = initialTotalOvers;
+        d.initialMaxWicketsA = initialMaxWicketsA;
+        d.initialMaxWicketsB = initialMaxWicketsB;
+        d.enableDotOptions = enableDotOptions;
+
+        d.scoreA = scoreA;
+        d.wicketsA = wicketsA;
+        d.ballsA = ballsA;
+        d.scoreB = scoreB;
+        d.wicketsB = wicketsB;
+        d.ballsB = ballsB;
+        d.isInnings1 = isInnings1;
+
+        d.isSuperOver = isSuperOver;
+        d.mainScoreA = mainScoreA;
+        d.mainWicketsA = mainWicketsA;
+        d.mainBallsA = mainBallsA;
+        d.mainScoreB = mainScoreB;
+        d.mainWicketsB = mainWicketsB;
+        d.mainBallsB = mainBallsB;
+        d.mainStatsA = mainStatsA != null ? new ArrayList<>(mainStatsA) : null;
+        d.mainStatsB = mainStatsB != null ? new ArrayList<>(mainStatsB) : null;
+
+        d.currentStriker = currentStriker;
+        d.currentNonStriker = currentNonStriker;
+        d.currentBowler = currentBowler;
+
+        d.batsmanRuns = new HashMap<>(batsmanRuns);
+        d.playerBallsPlayed = new HashMap<>(playerBallsPlayed);
+        d.batsmanFours = new HashMap<>(batsmanFours);
+        d.batsmanSixes = new HashMap<>(batsmanSixes);
+        d.playerDismissal = new HashMap<>(playerDismissal);
+
+        d.bowlerRunsMap = new HashMap<>(bowlerRunsMap);
+        d.bowlerWicketsMap = new HashMap<>(bowlerWicketsMap);
+        d.bowlerBallsMap = new HashMap<>(bowlerBallsMap);
+        d.bowlerMaidensMap = new HashMap<>(bowlerMaidensMap);
+
+        d.fielderCatches = new HashMap<>(fielderCatches);
+        d.fielderStumpings = new HashMap<>(fielderStumpings);
+        d.fielderRunOuts = new HashMap<>(fielderRunOuts);
+
+        d.currentOverHistory = new ArrayList<>(currentOverHistory);
+        d.currentOverRuns = currentOverRuns;
+        d.currentOverHasExtras = currentOverHasExtras;
+
+        d.outPlayers = new HashSet<>(outPlayers);
+        d.battedPlayers = new HashSet<>(battedPlayers);
+        d.retiredAtWickets = new HashMap<>(retiredAtWickets);
+        d.history = new ArrayList<>(history);
+        return d;
+    }
+
+    private void applyDraft(LiveMatchStore.Draft d) {
+        teamA = d.teamA;
+        teamB = d.teamB;
+        commonPlayer = d.commonPlayer;
+        playersA = d.playersA != null ? new ArrayList<>(d.playersA) : new ArrayList<>();
+        playersB = d.playersB != null ? new ArrayList<>(d.playersB) : new ArrayList<>();
+        totalOvers = d.totalOvers;
+        maxWicketsA = d.maxWicketsA;
+        maxWicketsB = d.maxWicketsB;
+        initialTotalOvers = d.initialTotalOvers;
+        initialMaxWicketsA = d.initialMaxWicketsA;
+        initialMaxWicketsB = d.initialMaxWicketsB;
+        enableDotOptions = d.enableDotOptions;
+
+        scoreA = d.scoreA;
+        wicketsA = d.wicketsA;
+        ballsA = d.ballsA;
+        scoreB = d.scoreB;
+        wicketsB = d.wicketsB;
+        ballsB = d.ballsB;
+        isInnings1 = d.isInnings1;
+
+        isSuperOver = d.isSuperOver;
+        mainScoreA = d.mainScoreA;
+        mainWicketsA = d.mainWicketsA;
+        mainBallsA = d.mainBallsA;
+        mainScoreB = d.mainScoreB;
+        mainWicketsB = d.mainWicketsB;
+        mainBallsB = d.mainBallsB;
+        mainStatsA = d.mainStatsA != null ? new ArrayList<>(d.mainStatsA) : null;
+        mainStatsB = d.mainStatsB != null ? new ArrayList<>(d.mainStatsB) : null;
+
+        currentStriker = d.currentStriker != null ? d.currentStriker : "Select";
+        currentNonStriker = d.currentNonStriker != null ? d.currentNonStriker : "Select";
+        currentBowler = d.currentBowler != null ? d.currentBowler : "Select";
+
+        batsmanRuns = d.batsmanRuns != null ? new HashMap<>(d.batsmanRuns) : new HashMap<>();
+        playerBallsPlayed = d.playerBallsPlayed != null ? new HashMap<>(d.playerBallsPlayed) : new HashMap<>();
+        batsmanFours = d.batsmanFours != null ? new HashMap<>(d.batsmanFours) : new HashMap<>();
+        batsmanSixes = d.batsmanSixes != null ? new HashMap<>(d.batsmanSixes) : new HashMap<>();
+        playerDismissal = d.playerDismissal != null ? new HashMap<>(d.playerDismissal) : new HashMap<>();
+
+        bowlerRunsMap = d.bowlerRunsMap != null ? new HashMap<>(d.bowlerRunsMap) : new HashMap<>();
+        bowlerWicketsMap = d.bowlerWicketsMap != null ? new HashMap<>(d.bowlerWicketsMap) : new HashMap<>();
+        bowlerBallsMap = d.bowlerBallsMap != null ? new HashMap<>(d.bowlerBallsMap) : new HashMap<>();
+        bowlerMaidensMap = d.bowlerMaidensMap != null ? new HashMap<>(d.bowlerMaidensMap) : new HashMap<>();
+
+        fielderCatches = d.fielderCatches != null ? new HashMap<>(d.fielderCatches) : new HashMap<>();
+        fielderStumpings = d.fielderStumpings != null ? new HashMap<>(d.fielderStumpings) : new HashMap<>();
+        fielderRunOuts = d.fielderRunOuts != null ? new HashMap<>(d.fielderRunOuts) : new HashMap<>();
+
+        currentOverHistory = d.currentOverHistory != null ? new ArrayList<>(d.currentOverHistory) : new ArrayList<>();
+        currentOverRuns = d.currentOverRuns;
+        currentOverHasExtras = d.currentOverHasExtras;
+
+        outPlayers = d.outPlayers != null ? new HashSet<>(d.outPlayers) : new HashSet<>();
+        battedPlayers = d.battedPlayers != null ? new HashSet<>(d.battedPlayers) : new HashSet<>();
+        retiredAtWickets = d.retiredAtWickets != null ? new HashMap<>(d.retiredAtWickets) : new HashMap<>();
+        history = d.history != null ? new ArrayList<>(d.history) : new ArrayList<>();
     }
 
     private String getPlayerKey(String playerName, boolean isTeamA) {
@@ -238,6 +474,8 @@ public class ScoringActivity extends AppCompatActivity {
         currentOverRuns = 0;
         currentOverHasExtras = false;
         outPlayers.clear();
+        battedPlayers.clear();
+        retiredAtWickets.clear();
         updateUI();
         Toast.makeText(this, "Target: " + (scoreA + 1), Toast.LENGTH_LONG).show();
     }
@@ -247,7 +485,7 @@ public class ScoringActivity extends AppCompatActivity {
                 currentStriker, currentNonStriker, currentBowler, batsmanRuns, playerBallsPlayed, batsmanFours, batsmanSixes,
                 bowlerRunsMap, bowlerWicketsMap, bowlerBallsMap, bowlerMaidensMap, 
                 fielderCatches, fielderStumpings, fielderRunOuts,
-                currentOverHistory, outPlayers, playerDismissal, currentOverRuns));
+                currentOverHistory, outPlayers, battedPlayers, retiredAtWickets, playerDismissal, currentOverRuns, currentOverHasExtras));
         if (history.size() > 50) history.remove(0);
     }
 
@@ -273,8 +511,11 @@ public class ScoringActivity extends AppCompatActivity {
             fielderRunOuts = new HashMap<>(last.fRunOuts);
             currentOverHistory = new ArrayList<>(last.overHistory);
             outPlayers = new HashSet<>(last.outPlayers);
+            battedPlayers = new HashSet<>(last.battedPlayers);
+            retiredAtWickets = new HashMap<>(last.retiredAtWickets);
             playerDismissal = new HashMap<>(last.dismissals);
             currentOverRuns = last.cOverRuns;
+            currentOverHasExtras = last.cOverHasExtras;
             updateUI();
         } else {
             Toast.makeText(this, "Nothing to undo", Toast.LENGTH_SHORT).show();
@@ -310,6 +551,7 @@ public class ScoringActivity extends AppCompatActivity {
         
         List<String> available = new ArrayList<>();
         List<String> displayNames = new ArrayList<>();
+        int currentWickets = isInnings1 ? wicketsA : wicketsB;
         
         for (String p : pool) {
             String pKey = getPlayerKey(p, isPoolTeamA);
@@ -319,9 +561,11 @@ public class ScoringActivity extends AppCompatActivity {
                 int wkts = bowlerWicketsMap.getOrDefault(pKey, 0);
                 displayNames.add(p + " (" + wkts + "-" + runs + ")");
             } else {
-                if (!outPlayers.contains(pKey) && !p.equals(currentStriker) && !p.equals(currentNonStriker)) {
+                boolean isRetired = retiredAtWickets.containsKey(pKey);
+                boolean canReturn = isRetired && currentWickets > retiredAtWickets.get(pKey);
+                if (!outPlayers.contains(pKey) && !p.equals(currentStriker) && !p.equals(currentNonStriker) && (!isRetired || canReturn)) {
                     available.add(p);
-                    displayNames.add(p);
+                    displayNames.add(isRetired ? p + " (Retired)" : p);
                 }
             }
         }
@@ -339,6 +583,14 @@ public class ScoringActivity extends AppCompatActivity {
                 .setItems(displayArray, (dialog, which) -> {
                     saveState();
                     String selected = available.get(which);
+                    if (type == 0 || type == 1) {
+                        String pKey = getPlayerKey(selected, isPoolTeamA);
+                        battedPlayers.add(pKey);
+                        retiredAtWickets.remove(pKey);
+                        if ("Retired Out".equals(playerDismissal.get(pKey))) {
+                            playerDismissal.remove(pKey);
+                        }
+                    }
                     if (type == 0) currentStriker = selected;
                     else if (type == 1) currentNonStriker = selected;
                     else {
@@ -394,18 +646,25 @@ public class ScoringActivity extends AppCompatActivity {
 
     private void showNoBallDialog() {
         if (!checkPlayersSelected()) return;
-        String[] options = {"NB (Only)", "NB + 1 Run", "NB + 2 Runs", "NB + 3 Runs", "NB + 4 Runs", "NB + 6 Runs"};
-        int[] runValues = {0, 1, 2, 3, 4, 6};
-        
+        String[] options = enableDotOptions
+                ? new String[]{"NB (Only)", "NB + 1 Run", "NB + 2 Runs", "NB + 3 Runs", "NB + 4 Runs", "NB + 6 Runs", "NB + 1D", "NB + 2D"}
+                : new String[]{"NB (Only)", "NB + 1 Run", "NB + 2 Runs", "NB + 3 Runs", "NB + 4 Runs", "NB + 6 Runs"};
+        int[] runValues = enableDotOptions
+                ? new int[]{0, 1, 2, 3, 4, 6, 1, 2}
+                : new int[]{0, 1, 2, 3, 4, 6};
+        boolean[] isDotValues = enableDotOptions
+                ? new boolean[]{false, false, false, false, false, false, true, true}
+                : new boolean[]{false, false, false, false, false, false};
+
         new AlertDialog.Builder(this)
                 .setTitle("No Ball Extras")
                 .setItems(options, (dialog, which) -> {
-                    handleNoBall(runValues[which]);
+                    handleNoBall(runValues[which], isDotValues[which]);
                 })
                 .show();
     }
 
-    private void handleNoBall(int extraRuns) {
+    private void handleNoBall(int extraRuns, boolean isDotRun) {
         saveState();
         int totalRunsForBall = 1 + extraRuns; 
         
@@ -414,16 +673,19 @@ public class ScoringActivity extends AppCompatActivity {
 
         if (extraRuns > 0) {
             batsmanRuns.put(bKey, batsmanRuns.getOrDefault(bKey, 0) + extraRuns);
-            if (extraRuns == 4) batsmanFours.put(bKey, batsmanFours.getOrDefault(bKey, 0) + 1);
-            if (extraRuns == 6) batsmanSixes.put(bKey, batsmanSixes.getOrDefault(bKey, 0) + 1);
-            if (extraRuns % 2 != 0) rotateStrike();
+            if (!isDotRun) {
+                if (extraRuns == 4) batsmanFours.put(bKey, batsmanFours.getOrDefault(bKey, 0) + 1);
+                if (extraRuns == 6) batsmanSixes.put(bKey, batsmanSixes.getOrDefault(bKey, 0) + 1);
+                if (extraRuns % 2 != 0) rotateStrike();
+            }
         }
         
         bowlerRunsMap.put(boKey, bowlerRunsMap.getOrDefault(boKey, 0) + totalRunsForBall);
         currentOverRuns += totalRunsForBall;
         currentOverHasExtras = true;
         
-        currentOverHistory.add("NB" + (extraRuns > 0 ? "+" + extraRuns : ""));
+        String suffix = extraRuns > 0 ? "+" + extraRuns + (isDotRun ? "D" : "") : "";
+        currentOverHistory.add("NB" + suffix);
 
         if (isInnings1) {
             scoreA += totalRunsForBall;
@@ -462,14 +724,54 @@ public class ScoringActivity extends AppCompatActivity {
     }
 
     private void showDismissalTypeDialog(String playerName, boolean isStrikerOut) {
-        String[] types = {"Bowled", "Caught", "LBW", "Run Out", "Stumped", "Hit Wicket"};
+        String[] types = {"Bowled", "Caught", "LBW", "Run Out", "Stumped", "Hit Wicket", "Retired Out"};
         new AlertDialog.Builder(this)
                 .setTitle("How was " + playerName + " out?")
                 .setItems(types, (dialog, which) -> {
                     String howOut = types[which];
-                    showFielderPicker(playerName, isStrikerOut, howOut);
+                    if ("Retired Out".equals(howOut)) {
+                        processRetiredOut(playerName, isStrikerOut);
+                    } else {
+                        showFielderPicker(playerName, isStrikerOut, howOut);
+                    }
                 })
                 .show();
+    }
+
+    private void processRetiredOut(String playerName, boolean isStrikerOut) {
+        if (!hasEligibleReplacementBatter(playerName)) {
+            Toast.makeText(this, "No eligible batter available to replace " + playerName, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        saveState();
+        String pKey = getPlayerKey(playerName, isInnings1);
+        int currentWickets = isInnings1 ? wicketsA : wicketsB;
+        retiredAtWickets.put(pKey, currentWickets);
+        playerDismissal.put(pKey, "Retired Out");
+
+        if (isStrikerOut) currentStriker = "Select";
+        else currentNonStriker = "Select";
+
+        updateUI();
+        Toast.makeText(this, playerName + " retired out (can return after 1 wicket)", Toast.LENGTH_SHORT).show();
+        showPlayerPicker(isStrikerOut ? 0 : 1);
+    }
+
+    private boolean hasEligibleReplacementBatter(String retiringPlayer) {
+        List<String> pool = isInnings1 ? playersA : playersB;
+        int currentWickets = isInnings1 ? wicketsA : wicketsB;
+        for (String p : pool) {
+            if (p.equals(retiringPlayer) || p.equals(currentStriker) || p.equals(currentNonStriker)) {
+                continue;
+            }
+            String pKey = getPlayerKey(p, isInnings1);
+            if (outPlayers.contains(pKey)) continue;
+            if (retiredAtWickets.containsKey(pKey) && currentWickets <= retiredAtWickets.get(pKey)) {
+                continue;
+            }
+            return true;
+        }
+        return false;
     }
 
     private void showFielderPicker(String playerOutName, boolean isStrikerOut, String type) {
@@ -515,6 +817,7 @@ public class ScoringActivity extends AppCompatActivity {
         
         currentOverHistory.add("W");
 
+        boolean wasInnings1 = isInnings1;
         if (isInnings1) {
             wicketsA++;
             ballsA++;
@@ -532,10 +835,13 @@ public class ScoringActivity extends AppCompatActivity {
         }
         updateUI();
         
-        int currentWickets = isInnings1 ? wicketsA : wicketsB;
-        int maxWickets = isInnings1 ? maxWicketsA : maxWicketsB;
-        if (currentWickets < maxWickets) {
-            showPlayerPicker(isStrikerOut ? 0 : 1);
+        if (wasInnings1 == isInnings1 && !isMatchSaving) {
+            int currentWickets = isInnings1 ? wicketsA : wicketsB;
+            int maxWickets = isInnings1 ? maxWicketsA : maxWicketsB;
+            int currentBalls = isInnings1 ? ballsA : ballsB;
+            if (currentWickets < maxWickets && currentBalls < totalOvers * 6) {
+                showPlayerPicker(isStrikerOut ? 0 : 1);
+            }
         }
     }
 
@@ -590,6 +896,7 @@ public class ScoringActivity extends AppCompatActivity {
         currentOverRuns += runs;
         currentOverHasExtras = true;
         currentOverHistory.add(type + (runs > 1 ? "+" + (runs - 1) : ""));
+        if ((runs - 1) % 2 != 0) rotateStrike();
 
         if (isInnings1) {
             scoreA += runs;
@@ -614,11 +921,13 @@ public class ScoringActivity extends AppCompatActivity {
             }
             currentOverRuns = 0;
             currentOverHasExtras = false;
-            
-            rotateStrike();
-            currentBowler = "Select";
-            currentOverHistory.clear(); 
-            Toast.makeText(this, "Over Complete! New bowler.", Toast.LENGTH_SHORT).show();
+
+            if (totalBalls < totalOvers * 6) {
+                rotateStrike();
+                currentBowler = "Select";
+                currentOverHistory.clear();
+                Toast.makeText(this, "Over Complete! New bowler.", Toast.LENGTH_SHORT).show();
+            }
         }
     }
 
@@ -632,7 +941,7 @@ public class ScoringActivity extends AppCompatActivity {
         if (scoreB > scoreA) {
             saveMatch();
         } else if (wicketsB >= maxWicketsB || ballsB >= totalOvers * 6) {
-            if (scoreA == scoreB) {
+            if (scoreA == scoreB && !isSuperOver) {
                 showSuperOverDialog();
             } else {
                 saveMatch();
@@ -662,6 +971,7 @@ public class ScoringActivity extends AppCompatActivity {
         // So we swap teams now so Team B (who was Team 2) starts as Team 1 in Super Over.
         String tempT = teamA; teamA = teamB; teamB = tempT;
         List<String> tempP = playersA; playersA = playersB; playersB = tempP;
+        int tempMaxW = initialMaxWicketsA; initialMaxWicketsA = initialMaxWicketsB; initialMaxWicketsB = tempMaxW;
         
         // Swap main match data to stay aligned with new team labels for ResultActivity
         int tempS = mainScoreA; mainScoreA = mainScoreB; mainScoreB = tempS;
@@ -689,6 +999,8 @@ public class ScoringActivity extends AppCompatActivity {
         currentOverRuns = 0;
         currentOverHasExtras = false;
         outPlayers.clear();
+        battedPlayers.clear();
+        retiredAtWickets.clear();
         history.clear();
         
         // CLEAR STAT MAPS FOR SUPER OVER
@@ -741,10 +1053,9 @@ public class ScoringActivity extends AppCompatActivity {
         tvStriker.setText("Striker: " + currentStriker + (currentStriker.equals("Select") ? "" : " (" + batsmanRuns.getOrDefault(sKey, 0) + ")"));
         tvNonStriker.setText("Non-Striker: " + currentNonStriker + (currentNonStriker.equals("Select") ? "" : " (" + batsmanRuns.getOrDefault(nsKey, 0) + ")"));
         tvBowler.setText("Bowler: " + currentBowler + (currentBowler.equals("Select") ? "" : " (" + bowlerWicketsMap.getOrDefault(boKey, 0) + "-" + bowlerRunsMap.getOrDefault(boKey, 0) + ")"));
+        tvOverRunsCircle.setText(String.valueOf(currentOverRuns));
 
-        StringBuilder overStr = new StringBuilder("This Over: ");
-        for (String ball : currentOverHistory) overStr.append(ball).append(" ");
-        tvThisOver.setText(overStr.toString());
+        updateThisOverCircles();
         
         boolean enabled = !currentStriker.equals("Select") && !currentNonStriker.equals("Select") && !currentBowler.equals("Select");
         findViewById(R.id.btn0).setEnabled(enabled);
@@ -758,6 +1069,55 @@ public class ScoringActivity extends AppCompatActivity {
         findViewById(R.id.btnWicket).setEnabled(enabled);
         findViewById(R.id.btnWide).setEnabled(enabled);
         findViewById(R.id.btnNoBall).setEnabled(enabled);
+
+        saveLiveDraft();
+    }
+
+    private void updateThisOverCircles() {
+        llThisOverBalls.removeAllViews();
+        float density = getResources().getDisplayMetrics().density;
+        int sizePx = Math.round(28 * density);
+        int padHPx = Math.round(6 * density);
+        int marginPx = Math.round(6 * density);
+
+        int defaultBg = MaterialColors.getColor(llThisOverBalls, com.google.android.material.R.attr.colorSurfaceVariant);
+        int defaultFg = MaterialColors.getColor(llThisOverBalls, android.R.attr.textColorPrimary);
+        int primaryBg = MaterialColors.getColor(llThisOverBalls, androidx.appcompat.R.attr.colorPrimary);
+        int primaryFg = MaterialColors.getColor(llThisOverBalls, com.google.android.material.R.attr.colorOnPrimary);
+        int wicketBg = MaterialColors.getColor(llThisOverBalls, com.google.android.material.R.attr.colorSecondary);
+        int wicketFg = MaterialColors.getColor(llThisOverBalls, com.google.android.material.R.attr.colorOnSecondary);
+
+        for (String ball : currentOverHistory) {
+            TextView tvBall = new TextView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    sizePx
+            );
+            lp.setMarginEnd(marginPx);
+            tvBall.setLayoutParams(lp);
+            tvBall.setMinimumWidth(sizePx);
+            tvBall.setPadding(padHPx, 0, padHPx, 0);
+            tvBall.setGravity(Gravity.CENTER);
+            tvBall.setText(ball);
+            tvBall.setTextSize(11f);
+            tvBall.setTypeface(Typeface.DEFAULT_BOLD);
+            tvBall.setBackgroundResource(R.drawable.bg_over_ball_circle);
+
+            if ("W".equals(ball)) {
+                tvBall.setBackgroundTintList(ColorStateList.valueOf(wicketBg));
+                tvBall.setTextColor(wicketFg);
+            } else if ("4".equals(ball) || "6".equals(ball)) {
+                tvBall.setBackgroundTintList(ColorStateList.valueOf(primaryBg));
+                tvBall.setTextColor(primaryFg);
+            } else {
+                tvBall.setBackgroundTintList(ColorStateList.valueOf(defaultBg));
+                tvBall.setTextColor(defaultFg);
+            }
+
+            llThisOverBalls.addView(tvBall);
+        }
+
+        hsvThisOver.post(() -> hsvThisOver.fullScroll(View.FOCUS_RIGHT));
     }
 
     private String getOvers(int totalBalls) {
@@ -772,6 +1132,8 @@ public class ScoringActivity extends AppCompatActivity {
     }
 
     private void saveMatch() {
+        if (isMatchSaving) return;
+        isMatchSaving = true;
         String winner;
         if (scoreB > scoreA) winner = teamB;
         else if (scoreA > scoreB) winner = teamA;
@@ -830,6 +1192,7 @@ public class ScoringActivity extends AppCompatActivity {
 
         new Thread(() -> {
             db.matchDao().insert(match);
+            LiveMatchStore.clearDraft(ScoringActivity.this);
             runOnUiThread(() -> {
                 Intent intent = new Intent(ScoringActivity.this, ResultActivity.class);
                 intent.putExtra("winner", finalWinner);
@@ -843,6 +1206,14 @@ public class ScoringActivity extends AppCompatActivity {
                 intent.putExtra("oversB", finalOversB);
                 intent.putExtra("statsA", finalStatsA);
                 intent.putExtra("statsB", finalStatsB);
+                intent.putExtra("canRematch", true);
+                intent.putExtra("playersA", TextUtils.join(",", playersA));
+                intent.putExtra("playersB", TextUtils.join(",", playersB));
+                intent.putExtra("commonPlayer", commonPlayer);
+                intent.putExtra("totalOvers", initialTotalOvers);
+                intent.putExtra("maxWicketsA", initialMaxWicketsA);
+                intent.putExtra("maxWicketsB", initialMaxWicketsB);
+                intent.putExtra("enableDotOptions", enableDotOptions);
                 if (isSuperOver) {
                     intent.putExtra("hasSuperOver", true);
                     intent.putExtra("superScoreA", scoreA);
@@ -869,7 +1240,7 @@ public class ScoringActivity extends AppCompatActivity {
             ps.fours = batsmanFours.getOrDefault(pKey, 0);
             ps.sixes = batsmanSixes.getOrDefault(pKey, 0);
             ps.isOut = outPlayers.contains(pKey);
-            ps.dismissal = playerDismissal.getOrDefault(pKey, ps.balls > 0 || name.equals(currentStriker) || name.equals(currentNonStriker) ? "Not Out" : "DNB");
+            ps.dismissal = playerDismissal.getOrDefault(pKey, (battedPlayers.contains(pKey) || ps.balls > 0 || ps.runs > 0) ? "Not Out" : "DNB");
 
             ps.bowlingRuns = bowlerRunsMap.getOrDefault(pKey, 0);
             ps.bowlingBalls = bowlerBallsMap.getOrDefault(pKey, 0);

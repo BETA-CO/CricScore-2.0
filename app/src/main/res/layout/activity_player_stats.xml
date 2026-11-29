@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <ImageButton
+                android:id="@+id/btnBackFromPlayerStats"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginBottom="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="?android:attr/textColorPrimary"/>
+
+            <!-- PLAYER HERO CARD -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="24dp"
+                app:cardBackgroundColor="?attr/colorPrimary"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="20dp">
+
+                    <TextView
+                        android:id="@+id/tvPlayerStatsName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Player Name"
+                        android:textColor="?attr/colorOnPrimary"
+                        android:textSize="26sp"
+                        android:textStyle="bold"
+                        android:textAlignment="center"/>
+
+                    <TextView
+                        android:id="@+id/tvPlayerStatsAliases"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="?attr/colorOnPrimary"
+                        android:alpha="0.85"
+                        android:textSize="13sp"
+                        android:textAlignment="center"
+                        android:visibility="gone"/>
+
+                    <TextView
+                        android:id="@+id/tvPlayerMatchesSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0 Matches Played"
+                        android:textColor="?attr/colorOnPrimary"
+                        android:alpha="0.85"
+                        android:textSize="14sp"
+                        android:layout_marginTop="4dp"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- EMPTY STATE -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvNoPlayerMatches"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:visibility="gone"
+                app:cardCornerRadius="20dp"
+                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="?attr/colorOutlineVariant">
+
+                <TextView
+                    android:id="@+id/tvNoPlayerMatches"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="24dp"
+                    android:text="No matches played yet."
+                    android:textAlignment="center"
+                    android:textSize="15sp"
+                    android:textColor="?android:attr/textColorSecondary"/>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CAREER SUMMARY SECTION -->
+            <LinearLayout
+                android:id="@+id/llCareerSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Overall Stats"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:alpha="0.6"
+                    android:layout_marginTop="22dp"
+                    android:layout_marginStart="4dp"
+                    android:textAllCaps="true"/>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:cardCornerRadius="20dp"
+                    app:cardBackgroundColor="?attr/colorSurface"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="?attr/colorOutlineVariant">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <!-- CAREER BATTING -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Batting"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:alpha="0.7"
+                            android:layout_marginBottom="8dp"/>
+
+                        <GridLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:columnCount="4"
+                            android:alignmentMode="alignMargins">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_columnWeight="1"
+                                android:layout_marginBottom="10dp">
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Innings" android:textSize="11sp" android:gravity="center"/>
+                                <TextView android:id="@+id/tvCareerInnings" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_columnWeight="1"
+                                android:layout_marginBottom="10dp">
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Runs" android:textSize="11sp" android:gravity="center"/>
+                                <TextView android:id="@+id/tvCareerRuns" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_columnWeight="1"
+                                android:layout_marginBottom="10dp">
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Balls" android:textSize="11sp" android:gravity="center"/>
+                                <TextView android:id="@+id/tvCareerBalls" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_columnWeight="1"
+                                android:layout_marginBottom="10dp">
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Best" android:textSize="11sp" android:gravity="center"/>
+                                <TextView android:id="@+id/tvCareerHighScore" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_columnWeight="1">
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="4s" android:textSize="11sp" android:gravity="center"/>
+                                <TextView android:id="@+id/tvCareer4s" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_columnWeight="1">
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="6s" android:textSize="11sp" android:gravity="center"/>
+                                <TextView android:id="@+id/tvCareer6s" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_columnWeight="1">
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Avg" android:textSize="11sp" android:gravity="center"/>
+                                <TextView android:id="@+id/tvCareerAvg" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0.0" android:textStyle="bold" android:gravity="center"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_columnWeight="1">
+                                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SR" android:textSize="11sp" android:gravity="center"/>
+                                <TextView android:id="@+id/tvCareerSR" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0.0" android:textStyle="bold" android:gravity="center"/>
+                            </LinearLayout>
+                        </GridLayout>
+
+                        <!-- CAREER BOWLING -->
+                        <LinearLayout
+                            android:id="@+id/llCareerBowling"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="?attr/colorOutlineVariant"
+                                android:layout_marginVertical="14dp"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Bowling"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:alpha="0.7"
+                                android:layout_marginBottom="8dp"/>
+
+                            <GridLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:columnCount="4">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_columnWeight="1">
+                                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Overs" android:textSize="11sp" android:gravity="center"/>
+                                    <TextView android:id="@+id/tvCareerOvers" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0.0" android:textStyle="bold" android:gravity="center"/>
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_columnWeight="1">
+                                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Maidens" android:textSize="11sp" android:gravity="center"/>
+                                    <TextView android:id="@+id/tvCareerMaidens" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_columnWeight="1">
+                                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Runs" android:textSize="11sp" android:gravity="center"/>
+                                    <TextView android:id="@+id/tvCareerBowlRuns" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_columnWeight="1">
+                                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Wickets" android:textSize="11sp" android:gravity="center"/>
+                                    <TextView android:id="@+id/tvCareerWickets" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                                </LinearLayout>
+                            </GridLayout>
+
+                            <TextView
+                                android:id="@+id/tvCareerEconBest"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Economy: 0.00 • Best: 0-0"
+                                android:textSize="12sp"
+                                android:layout_marginTop="6dp"
+                                android:textColor="?android:attr/textColorSecondary"/>
+                        </LinearLayout>
+
+                        <!-- CAREER FIELDING -->
+                        <LinearLayout
+                            android:id="@+id/llCareerFielding"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="?attr/colorOutlineVariant"
+                                android:layout_marginVertical="14dp"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Fielding"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:alpha="0.7"
+                                android:layout_marginBottom="8dp"/>
+
+                            <GridLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:columnCount="3">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_columnWeight="1">
+                                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Catches" android:textSize="11sp" android:gravity="center"/>
+                                    <TextView android:id="@+id/tvCareerCatches" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_columnWeight="1">
+                                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Stumpings" android:textSize="11sp" android:gravity="center"/>
+                                    <TextView android:id="@+id/tvCareerStumpings" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:layout_columnWeight="1">
+                                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Run Outs" android:textSize="11sp" android:gravity="center"/>
+                                    <TextView android:id="@+id/tvCareerRunOuts" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textStyle="bold" android:gravity="center"/>
+                                </LinearLayout>
+                            </GridLayout>
+                        </LinearLayout>
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- MATCH-BY-MATCH BREAKDOWN -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Match-by-Match Performance"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:alpha="0.6"
+                    android:layout_marginTop="24dp"
+                    android:layout_marginBottom="4dp"
+                    android:layout_marginStart="4dp"
+                    android:textAllCaps="true"/>
+
+                <LinearLayout
+                    android:id="@+id/llPlayerMatchList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"/>
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
