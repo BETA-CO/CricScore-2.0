@@ -1,84 +1,58 @@
-# CricScore - Professional Cricket Scoring & Analytics Engine
+# CricScore
 
-CricScore is a high-precision Android application designed for detailed tracking of cricket matches. It prioritizes data integrity, user experience, and professional reporting. This document provides an in-depth look at the system architecture and features for both users and developers.
+**CricScore** is a clean, offline-first cricket scoring app built for local, gully, box, and friendly cricket matches. Whether you are playing a quick 5-over game with friends or a full 11-a-side match, CricScore makes ball-by-ball scoring effortless, accurate, and easy to track from the first ball to the final scorecard.
 
----
-
-## Detailed Feature Breakdown
-
-### 1. Professional PDF Reporting System
-Unlike standard apps that take simple screenshots, CricScore implements a low-level drawing engine using the `PdfDocument` and `Canvas` APIs.
-*   **Vector-Quality Tables**: Data is rendered as selectable text within structured tables.
-*   **Comprehensive Data**: Includes batter names, runs, balls, boundaries (4s/6s), strike rates, and dismissal types. Bowling sections include overs, maidens, runs conceded, wickets, and economy rates.
-*   **Multi-Page Logic**: The engine calculates vertical offsets dynamically. if a match has many players, it automatically spawns new A4 pages to prevent data cutoff.
-*   **Secure Distribution**: Uses `androidx.core.content.FileProvider` to generate temporary URI permissions, allowing users to share the report instantly via third-party apps without granting broad storage access.
-
-### 2. Intelligent Scoring & Rules Engine
-The core scoring logic is designed to handle the nuances of local ground rules and professional standards.
-*   **Dynamic Extras Management**: 
-    *   **Wide Ball Popup**: Handles "Wide + X" scenarios (e.g., Wide + 1, 2, 3, or 4 runs). The system correctly credits 1 penalty run to the team plus the extra runs taken, all against the bowler's stats.
-    *   **No Ball Logic**: Similar popup for No Balls, ensuring the striker gets credit for runs scored off the bat while the bowler is penalized.
-*   **Customizable "Ground Rules"**: Users can toggle **1D (1 Run Dot)** and **2D (2 Run Dot)** buttons. These allow adding runs to the total without rotating the strike, perfect for overthrows or specific local rules where running isn't required.
-*   **Robust Undo (State Snapshotting)**: The engine uses a "Memento Pattern" variant. Every ball delivery triggers a `ScoreState` snapshot. This allows for a perfect 50-step undo, reverting scores, wickets, overs, and individual player stats to their exact previous state.
-
-### 3. Real-Time Analytics & Match Context
-*   **Chase Intelligence**: During the second innings, the app activates a "Target Monitor." It calculates `(First Innings Score + 1) - Current Score` and displays a live string like "15 runs needed from 12 balls."
-*   **Automatic Maiden Detection**: The system tracks the start of every over. If an over completes with 6 legal deliveries and zero runs conceded (excluding specific leg-byes/byes if applicable), it automatically increments the bowler's "Maidens" count.
-*   **Strike Rotation Logic**: Automates strike swaps after odd runs and at the end of each over, with a manual "Swap" override for edge cases.
-
-### 4. Persistence & Data Management
-*   **Room Database**: Uses a local SQLite database with Room for high-speed match logging.
-*   **JSON Serialization**: Since cricket stats involve nested lists (PlayerStats), the app utilizes **Google Gson** to serialize/deserialize complex scorecard data into text blobs within the `Match` database entity.
+Designed with Material 3 in both **Light Mode** and **Dark Mode**, everything stays saved locally on your phone with zero sign-up or internet connection required.
 
 ---
 
-## Detailed Application Flow (Technical Trace)
+## Key Features
 
-Understanding the flow is critical for developers looking to modify the scoring logic or UI.
+### Easy Match Setup & Flexible Toss
+- **Custom Match Rules**: Set team names, players per team, and total overs before every match.
+- **Common Player Support**: Add a shared player who plays for both teams when you are short on players.
+- **Ground Rule Toggles (`1D` / `2D`)**: Enable or disable 1-run and 2-run dot options (scoring runs without rotating the strike) to match local ground rules.
+- **Interactive Toss & Toss Only Mode**: Flip a digital coin to decide who bats or bowls first, skip the toss whenever needed, or use **Toss Only** right from the Home screen—with an option to jump straight into a match afterward.
 
-### Phase 1: Configuration & Roster Input
-1.  **`MatchSetupActivity`**: Captures global match parameters (Team Names, Overs, Player Count). It also handles the optional **Common Player** name and the **1D/2D toggle**. These are passed as `Intent` extras.
-2.  **`PlayersSetupActivity` (Pass 1 - Team A)**: Generates a dynamic list of `EditText` fields based on the player count. Once submitted, it launches *itself* again but with a flag `setupForTeamA = false`.
-3.  **`PlayersSetupActivity` (Pass 2 - Team B)**: Captures the second team. Before finishing, it checks if a **Common Player** was specified in Phase 1. If so, it appends that name to both team strings before moving forward.
+### Live Ball-by-Ball Scoring
+- **Complete Run & Extra Controls**: Record `0`, `1`, `2`, `3`, `4`, `6`, `1D`, `2D`, Wides (`WD` + extra runs), and No Balls (`NB` + extra runs including `NB + 1D` and `NB + 2D`).
+- **Detailed Wicket Tracking**: Log Bowled, Caught, LBW, Run Out, Stumped, Hit Wicket, and **Retired Out** (a retired batter can return to bat after at least one wicket falls).
+- **This Over Tracker**: See every ball of the current over as color-coded circles along with a live **Over Runs** counter.
+- **Smart Strike & Over Handling**: Automatic strike rotation on odd runs and at the end of each over, manual batter swap button, automatic maiden over detection, and live target chase updates in the second innings.
+- **50-Step Undo**: Instantly fix a mis-tap without messing up scores, overs, or individual player stats.
+- **Super Over Support**: When a match ends in a tie, start a 1-over Super Over decider and keep both main match and Super Over scorecards together.
+- **Auto-Save & Match Recovery**: Live match progress is automatically saved after every ball. If your screen rotates or the app closes mid-game, you can resume right from where you left off on the Home screen.
 
-### Phase 2: The Pre-Match Toss
-1.  **`TossActivity`**: An interactive coin flip screen.
-2.  **Mistake Correction**: If a user notices a typo in player names, the **"Edit Teams"** button triggers a cleanup. It finishes the current activity and returns to `PlayersSetupActivity` for Team A, carrying back all match configurations to preserve user progress.
-3.  **Handoff**: Upon selecting "Bat" or "Bowl," the activity reorders the `playersA` and `playersB` data so that the batting team is always treated as `Innings 1` in the next stage.
+### Saved Players & Career Stats
+- **Reusable Player Roster**: Save players once (individually or comma-separated) in the **Add Players** tab and pick them quickly using tap chips or autocomplete during team setup.
+- **Player Career Stats**: Tap any saved player to view overall and match-by-match batting, bowling, fielding, and Super Over statistics.
+- **Edit Player Name Without Losing Stats**: Rename a saved player anytime—past match records remain untouched, and the player's career stats stay linked across both their earlier and new names.
 
-### Phase 3: Live Scoring Engine
-1.  **`ScoringActivity`**: Receives all rosters and rules. 
-2.  **Initial Selection**: The user must pick a Striker, Non-Striker, and Bowler. These selections create **Player Keys** (`Team:Name`) used to index the `HashMap` collections that track individual performance.
-3.  **Ball Lifecycle**: 
-    *   User taps a run button.
-    *   `saveState()` creates a snapshot of all maps/variables.
-    *   Scores and player stats are updated.
-    *   Strike rotation logic is evaluated.
-    *   Over completion or Innings completion is checked.
-4.  **Completion**: When the match ends, a final `Match` object is constructed, serialized using Gson, and saved to the Room DB.
+### Results, History & PDF Scorecards
+- **Full Match Scorecard**: View complete batting, bowling, fielding, and Super Over breakdowns after the match, or open any past match from **Match History** and the Home screen's **Latest Result** card.
+- **One-Tap Rematch**: Start another match immediately with the same teams and players.
+- **Shareable PDF Reports**: Generate and share clean, multi-page A4 PDF scorecards directly from any match result.
 
-### Phase 4: Analysis & Reporting
-1.  **`ResultActivity`**: Fetches the `Match` data.
-2.  **Scorecard Rendering**: Dynamically inflates `item_player_stat.xml` for every player in the roster, hiding sections (like bowling) for players who didn't participate in that specific role.
-3.  **Export**: The `createAndSharePdf()` method iterates through the data structures to draw the professional PDF report described in Feature #1.
-
----
-
-## Technical Architecture
-*   **Language**: Java (JDK 11+)
-*   **Database**: Room Persistence Library (SQLite wrapper)
-*   **Serialization**: GSON 2.10.1
-*   **UI Framework**: Material Components 3 (M3)
-*   **PDF Engine**: Android Graphics (PdfDocument)
-*   **Asset Management**: Vector Drawables for resolution-independent icons.
+### Smooth Navigation & Themes
+- **Swipeable Bottom Pill Navigation**: Switch smoothly between **Home**, **Add Players**, and **Basic Rules** by tapping or swiping.
+- **Light & Dark Mode**: Toggle between Light and Dark themes right from the Home screen footer.
 
 ---
 
-## Future Scope
+## How a Match Works
 
-### Test Cricket Management
-*   **One Day Test**: Implementation of a single-day test match format with adjusted session logic.
-*   **Infinite Overs**: Support for timeless matches or formats without ball-count restrictions.
+1. **Set Up Match**: Enter team names, players per team, overs, and optional local rules (`Common Player`, `1D`/`2D`).
+2. **Pick Squads**: Enter names manually or tap saved player chips to fill Team A and Team B quickly.
+3. **Flip the Coin**: Run the toss (or skip it) and choose who bats first.
+4. **Score Live**: Select the Striker, Non-Striker, and Bowler, and tap runs, extras, or wickets ball by ball.
+5. **View & Share Result**: Inspect the complete scorecard, start a rematch, revisit it anytime in Match History, or export it as a PDF.
 
-### Number Wise Play
-*   **Automatic Player Sequence**: Intelligent batting order management where players are automatically rotated onto the field based on their pre-defined roster number, minimizing manual selection between wickets.
+---
+
+## Built With
+
+- **Language**: Java
+- **UI**: Android Material Components 3
+- **Local Storage**: Room Database & SharedPreferences
+- **Serialization**: Gson
+- **PDF Export**: Android `PdfDocument`
