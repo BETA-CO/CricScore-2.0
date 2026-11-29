@@ -1,5 +1,6 @@
 package com.example.cricscore.activity;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -14,15 +15,20 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 
 import com.example.cricscore.MainActivity;
 import com.example.cricscore.R;
+import com.example.cricscore.dataTypes.Match;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -36,6 +42,44 @@ public class ResultActivity extends AppCompatActivity {
     private boolean hasSuperOver;
     private int superScoreA, superWicketsA, superScoreB, superWicketsB;
     private ArrayList<ScoringActivity.PlayerStats> statsA, statsB, superStatsA, superStatsB;
+    private boolean canRematch, enableDotOptions;
+    private String playersA, playersB, commonPlayer;
+    private int totalOvers, maxWicketsA, maxWicketsB;
+
+    public static void openMatchDetail(Context context, Match match) {
+        Gson gson = new Gson();
+        Type listType = new TypeToken<ArrayList<ScoringActivity.PlayerStats>>() {}.getType();
+
+        ArrayList<ScoringActivity.PlayerStats> statsA = gson.fromJson(match.statsAJson, listType);
+        ArrayList<ScoringActivity.PlayerStats> statsB = gson.fromJson(match.statsBJson, listType);
+
+        Intent intent = new Intent(context, ResultActivity.class);
+        intent.putExtra("winner", match.winner);
+        intent.putExtra("teamA", match.teamA);
+        intent.putExtra("teamB", match.teamB);
+        intent.putExtra("scoreA", match.scoreA);
+        intent.putExtra("wicketsA", match.wicketsA);
+        intent.putExtra("oversA", match.oversA);
+        intent.putExtra("scoreB", match.scoreB);
+        intent.putExtra("wicketsB", match.wicketsB);
+        intent.putExtra("oversB", match.oversB);
+        intent.putExtra("statsA", statsA);
+        intent.putExtra("statsB", statsB);
+
+        if (match.hasSuperOver) {
+            ArrayList<ScoringActivity.PlayerStats> superStatsA = gson.fromJson(match.superStatsAJson, listType);
+            ArrayList<ScoringActivity.PlayerStats> superStatsB = gson.fromJson(match.superStatsBJson, listType);
+            intent.putExtra("hasSuperOver", true);
+            intent.putExtra("superScoreA", match.superScoreA);
+            intent.putExtra("superWicketsA", match.superWicketsA);
+            intent.putExtra("superScoreB", match.superScoreB);
+            intent.putExtra("superWicketsB", match.superWicketsB);
+            intent.putExtra("superStatsA", superStatsA);
+            intent.putExtra("superStatsB", superStatsB);
+        }
+
+        context.startActivity(intent);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,6 +107,15 @@ public class ResultActivity extends AppCompatActivity {
         statsB = (ArrayList<ScoringActivity.PlayerStats>) getIntent().getSerializableExtra("statsB");
         superStatsA = (ArrayList<ScoringActivity.PlayerStats>) getIntent().getSerializableExtra("superStatsA");
         superStatsB = (ArrayList<ScoringActivity.PlayerStats>) getIntent().getSerializableExtra("superStatsB");
+
+        canRematch = getIntent().getBooleanExtra("canRematch", false);
+        playersA = getIntent().getStringExtra("playersA");
+        playersB = getIntent().getStringExtra("playersB");
+        commonPlayer = getIntent().getStringExtra("commonPlayer");
+        totalOvers = getIntent().getIntExtra("totalOvers", 5);
+        maxWicketsA = getIntent().getIntExtra("maxWicketsA", 10);
+        maxWicketsB = getIntent().getIntExtra("maxWicketsB", 10);
+        enableDotOptions = getIntent().getBooleanExtra("enableDotOptions", true);
 
         TextView tvWinner = findViewById(R.id.tvWinner);
         TextView tvTeam1Header = findViewById(R.id.tvTeam1Header);
@@ -114,6 +167,47 @@ public class ResultActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btnSharePdf).setOnClickListener(v -> createAndSharePdf());
+
+        View btnRematch = findViewById(R.id.btnRematch);
+        if (canRematch && teamA != null && teamB != null) {
+            btnRematch.setVisibility(View.VISIBLE);
+            btnRematch.setOnClickListener(v -> showRematchDialog());
+        } else {
+            btnRematch.setVisibility(View.GONE);
+        }
+    }
+
+    private void showRematchDialog() {
+        String[] teams = {teamA, teamB};
+        new AlertDialog.Builder(this)
+                .setTitle("Which team will bat first?")
+                .setItems(teams, (dialog, which) -> startRematch(which == 0))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void startRematch(boolean teamABatsFirst) {
+        Intent intent = new Intent(ResultActivity.this, ScoringActivity.class);
+        if (teamABatsFirst) {
+            intent.putExtra("teamA", teamA);
+            intent.putExtra("teamB", teamB);
+            intent.putExtra("playersA", playersA);
+            intent.putExtra("playersB", playersB);
+            intent.putExtra("maxWicketsA", maxWicketsA);
+            intent.putExtra("maxWicketsB", maxWicketsB);
+        } else {
+            intent.putExtra("teamA", teamB);
+            intent.putExtra("teamB", teamA);
+            intent.putExtra("playersA", playersB);
+            intent.putExtra("playersB", playersA);
+            intent.putExtra("maxWicketsA", maxWicketsB);
+            intent.putExtra("maxWicketsB", maxWicketsA);
+        }
+        intent.putExtra("commonPlayer", commonPlayer);
+        intent.putExtra("totalOvers", totalOvers);
+        intent.putExtra("enableDotOptions", enableDotOptions);
+        startActivity(intent);
+        finish();
     }
 
     private void populateStats(LinearLayout container, ArrayList<ScoringActivity.PlayerStats> statsList) {
@@ -243,7 +337,9 @@ public class ResultActivity extends AppCompatActivity {
         cachePath.mkdirs();
         
         String dateStr = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(new Date());
-        String fileName = teamA.replace(" ", "_") + "_vs_" + teamB.replace(" ", "_") + "_" + dateStr + ".pdf";
+        String safeTeamA = (teamA != null ? teamA : "TeamA").replaceAll("[^a-zA-Z0-9_-]", "_");
+        String safeTeamB = (teamB != null ? teamB : "TeamB").replaceAll("[^a-zA-Z0-9_-]", "_");
+        String fileName = safeTeamA + "_vs_" + safeTeamB + "_" + dateStr + ".pdf";
         File file = new File(cachePath, fileName);
 
         try (FileOutputStream fos = new FileOutputStream(file)) {
@@ -258,6 +354,7 @@ public class ResultActivity extends AppCompatActivity {
 
     private int drawTeamStats(Canvas canvas, String teamName, int score, int wickets, double overs, 
                               ArrayList<ScoringActivity.PlayerStats> stats, int y, int margin, int pageWidth, PdfDocument document) {
+        if (stats == null) return y;
         Paint headerPaint = new Paint();
         headerPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         headerPaint.setTextSize(14);

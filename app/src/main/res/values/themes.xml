@@ -10,6 +10,7 @@
         <item name="colorOnSecondary">@color/light_on_accent_red</item>
 
         <!-- Background and Surface -->
+        <item name="android:colorBackground">@color/light_background</item>
         <item name="android:windowBackground">@color/light_background</item>
         <item name="colorOnBackground">@color/light_text_primary</item>
         <item name="colorSurface">@color/light_surface</item>
@@ -27,7 +28,24 @@
         <!-- Main Text -->
         <item name="android:textColorPrimary">@color/light_text_primary</item>
         <item name="android:textColorSecondary">@color/light_text_secondary</item>
+
+        <!-- Dialog Styling -->
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.App.MaterialAlertDialog</item>
     </style>
 
     <style name="Theme.CricScore" parent="Base.Theme.CricScore" />
+
+    <style name="ThemeOverlay.App.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:textColorPrimary">@color/light_text_primary</item>
+        <item name="android:textColorSecondary">@color/light_text_secondary</item>
+        <item name="colorPrimary">@color/light_primary</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.App.DialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.App.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.App.DialogButton</item>
+    </style>
+
+    <style name="Widget.App.DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/light_primary</item>
+    </style>
 </resources>

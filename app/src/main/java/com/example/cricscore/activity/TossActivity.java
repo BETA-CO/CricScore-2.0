@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,12 +27,16 @@ public class TossActivity extends AppCompatActivity {
     private String teamA, teamB, commonPlayer, playersA, playersB;
     private int playerCount, totalOvers;
     private boolean enableDotOptions;
-    private TextView tvTossResult;
-    private MaterialButton btnStartScoring, btnFlip, btnEditTeams;
+    private boolean tossOnly;
+    private TextView tvTossResult, tvTossSubtitle;
+    private MaterialButton btnStartScoring, btnFlip, btnEditTeams, btnSkipToss, btnStartMatchFromToss;
+    private ImageButton btnBackArrow;
     private String tossWinner;
     private String battingTeam;
+    private String lastTossResult;
     private boolean isFlipping = false;
     private final SecureRandom secureRandom = new SecureRandom();
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     private String headsTeam = null;
     private String tailsTeam = null;
@@ -49,18 +54,42 @@ public class TossActivity extends AppCompatActivity {
         enableDotOptions = getIntent().getBooleanExtra("enableDotOptions", true);
         playersA = getIntent().getStringExtra("playersA");
         playersB = getIntent().getStringExtra("playersB");
+        tossOnly = getIntent().getBooleanExtra("tossOnly", false);
         
         tvTossResult = findViewById(R.id.tvTossResult);
+        tvTossSubtitle = findViewById(R.id.tvTossSubtitle);
         btnStartScoring = findViewById(R.id.btnStartScoring);
         btnFlip = findViewById(R.id.btnFlip);
         btnEditTeams = findViewById(R.id.btnEditTeams);
+        btnBackArrow = findViewById(R.id.btnBackArrow);
+        btnSkipToss = findViewById(R.id.btnSkipToss);
+        btnStartMatchFromToss = findViewById(R.id.btnStartMatchFromToss);
+
+        btnBackArrow.setOnClickListener(v -> finish());
+        btnSkipToss.setOnClickListener(v -> showSkipTossDialog());
+        btnStartMatchFromToss.setOnClickListener(v -> {
+            Intent intent = new Intent(TossActivity.this, MatchSetupActivity.class);
+            intent.putExtra("fromTossOnly", true);
+            intent.putExtra("tossResult", lastTossResult);
+            startActivity(intent);
+            finish();
+        });
+
+        if (tossOnly) {
+            btnEditTeams.setVisibility(View.GONE);
+            btnSkipToss.setVisibility(View.GONE);
+            btnBackArrow.setVisibility(View.VISIBLE);
+            if (tvTossSubtitle != null) {
+                tvTossSubtitle.setText("Tap the coin to flip");
+            }
+        }
 
         btnFlip.setOnClickListener(v -> {
             if (isFlipping) return;
-            if (headsTeam == null) {
-                showHeadsSelectionDialog();
-            } else {
+            if (tossOnly || headsTeam != null) {
                 startCoinFlip();
+            } else {
+                showHeadsSelectionDialog();
             }
         });
 
@@ -126,6 +155,9 @@ public class TossActivity extends AppCompatActivity {
         isFlipping = true;
         btnFlip.setEnabled(false);
         btnEditTeams.setVisibility(View.GONE); // Hide edit button when flip starts
+        btnSkipToss.setVisibility(View.GONE);
+        btnBackArrow.setVisibility(View.GONE);
+        btnStartMatchFromToss.setVisibility(View.GONE);
         findViewById(R.id.cvTossResult).setVisibility(View.GONE);
         btnStartScoring.setVisibility(View.GONE);
 
@@ -133,7 +165,7 @@ public class TossActivity extends AppCompatActivity {
         final boolean isResultHeads = secureRandom.nextBoolean();
         tossWinner = isResultHeads ? headsTeam : tailsTeam;
 
-        Handler handler = new Handler(Looper.getMainLooper());
+        handler.removeCallbacksAndMessages(null);
         final int flipCount = 35; 
         final long flipDelay = 110; 
 
@@ -158,14 +190,51 @@ public class TossActivity extends AppCompatActivity {
                 .setDuration(600)
                 .setInterpolator(new DecelerateInterpolator())
                 .withEndAction(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     btnFlip.setText(isResultHeads ? "HEADS" : "TAILS");
                     btnFlip.setRotationY(0); 
                     btnFlip.setEnabled(true);
                     isFlipping = false;
-                    
-                    new Handler(Looper.getMainLooper()).postDelayed(this::showTossDialog, 700);
+
+                    if (tossOnly) {
+                        lastTossResult = isResultHeads ? "HEADS" : "TAILS";
+                        tvTossResult.setText("It's " + lastTossResult + "!");
+                        findViewById(R.id.cvTossResult).setVisibility(View.VISIBLE);
+                        btnStartMatchFromToss.setVisibility(View.VISIBLE);
+                        btnBackArrow.setVisibility(View.VISIBLE);
+                        if (tvTossSubtitle != null) {
+                            tvTossSubtitle.setText("Tap the coin to flip again");
+                        }
+                    } else {
+                        handler.postDelayed(this::showTossDialog, 700);
+                    }
                 })
                 .start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    private void showSkipTossDialog() {
+        if (teamA == null || teamB == null) return;
+        String[] teams = {teamA, teamB};
+        new AlertDialog.Builder(this)
+                .setTitle("Which team will bat first?")
+                .setItems(teams, (dialog, which) -> {
+                    battingTeam = teams[which];
+                    String bowlingTeam = (which == 0) ? teamB : teamA;
+                    tvTossResult.setText(battingTeam + " will BAT first.\n" + bowlingTeam + " will BOWL first.");
+                    findViewById(R.id.cvTossResult).setVisibility(View.VISIBLE);
+                    btnStartScoring.setVisibility(View.VISIBLE);
+                    btnEditTeams.setVisibility(View.GONE);
+                    headsTeam = null;
+                    tailsTeam = null;
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showTossDialog() {

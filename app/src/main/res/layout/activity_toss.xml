@@ -6,6 +6,19 @@
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground">
 
+    <ImageButton
+        android:id="@+id/btnBackArrow"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="12dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Back"
+        android:src="@drawable/ic_arrow_back"
+        app:tint="?android:attr/textColorPrimary"
+        android:visibility="gone"/>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -23,6 +36,7 @@
             android:textColor="?android:attr/textColorPrimary"/>
 
         <TextView
+            android:id="@+id/tvTossSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Who wins the toss?"
@@ -40,9 +54,27 @@
             android:text="Flip Coin"
             android:textStyle="bold"
             android:textSize="18sp"
+            android:elevation="0dp"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
             app:backgroundTint="?attr/colorPrimary"
             android:textColor="?attr/colorOnPrimary"
             app:cornerRadius="90dp"/>
+
+        <!-- SKIP TOSS BUTTON -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSkipToss"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Skip Toss"
+            android:textStyle="bold"
+            android:elevation="0dp"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
+            app:cornerRadius="18dp"
+            android:visibility="visible"/>
 
         <!-- EDIT TEAMS BUTTON -->
         <com.google.android.material.button.MaterialButton
@@ -50,8 +82,11 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="8dp"
             android:text="Edit Teams"
+            android:elevation="0dp"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
             android:textColor="?android:attr/textColorPrimary"
             app:icon="@android:drawable/ic_menu_edit"
             app:iconTint="?android:attr/textColorPrimary"
@@ -65,8 +100,9 @@
             android:layout_marginTop="28dp"
             android:visibility="gone"
             app:cardCornerRadius="20dp"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardElevation="6dp">
+            app:cardBackgroundColor="?attr/colorSurfaceVariant"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <TextView
                 android:id="@+id/tvTossResult"
@@ -88,8 +124,26 @@
             android:layout_marginTop="26dp"
             android:text="Start Scoring"
             android:textStyle="bold"
+            android:elevation="0dp"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
             app:backgroundTint="?attr/colorPrimaryContainer"
             android:textColor="?attr/colorOnPrimaryContainer"
+            app:cornerRadius="18dp"
+            android:visibility="gone"/>
+
+        <!-- START MATCH FROM TOSS ONLY BUTTON -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStartMatchFromToss"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="24dp"
+            android:text="Start a Match"
+            android:textStyle="bold"
+            android:elevation="0dp"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
             app:cornerRadius="18dp"
             android:visibility="gone"/>
 
