@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.cricscore.MainActivity;
 import com.example.cricscore.R;
 import com.example.cricscore.dataBase.AppDatabase;
+import com.example.cricscore.dataBase.EdgeToEdgeHelper;
 import com.example.cricscore.dataBase.LiveMatchStore;
 import com.example.cricscore.dataTypes.Match;
 import com.google.android.material.color.MaterialColors;
@@ -170,8 +171,10 @@ public class ScoringActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdgeHelper.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_scoring);
+        EdgeToEdgeHelper.applySystemBarPadding(findViewById(R.id.rootScoring), true, true);
 
         boolean shouldRestore = getIntent().getBooleanExtra("resumeDraft", false)
                 || (savedInstanceState != null && savedInstanceState.getBoolean("restore_from_draft", false));

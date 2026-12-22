@@ -26,14 +26,27 @@
             android:name=".MainActivity"
             android:exported="false" />
 
-        <activity android:name=".activity.MatchSetupActivity" />
-        <activity android:name=".activity.PlayersSetupActivity" />
-        <activity android:name=".activity.TossActivity" />
-        <activity android:name=".activity.ScoringActivity" />
-        <activity android:name=".activity.ResultActivity" />
-        <activity android:name=".activity.MatchHistoryActivity" />
-        <activity android:name=".activity.RulesActivity" />
-        <activity android:name=".activity.PlayerStatsActivity" />
+        <activity
+            android:name=".activity.MatchSetupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.PlayersSetupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.TossActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ScoringActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ResultActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.MatchHistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.PlayerStatsActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

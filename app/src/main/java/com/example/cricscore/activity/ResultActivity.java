@@ -21,6 +21,7 @@ import androidx.core.content.FileProvider;
 
 import com.example.cricscore.MainActivity;
 import com.example.cricscore.R;
+import com.example.cricscore.dataBase.EdgeToEdgeHelper;
 import com.example.cricscore.dataTypes.Match;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -48,7 +49,7 @@ public class ResultActivity extends AppCompatActivity {
 
     public static void openMatchDetail(Context context, Match match) {
         Gson gson = new Gson();
-        Type listType = new TypeToken<ArrayList<ScoringActivity.PlayerStats>>() {}.getType();
+        Type listType = TypeToken.getParameterized(ArrayList.class, ScoringActivity.PlayerStats.class).getType();
 
         ArrayList<ScoringActivity.PlayerStats> statsA = gson.fromJson(match.statsAJson, listType);
         ArrayList<ScoringActivity.PlayerStats> statsB = gson.fromJson(match.statsBJson, listType);
@@ -83,8 +84,10 @@ public class ResultActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdgeHelper.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_result);
+        EdgeToEdgeHelper.applySystemBarPadding(findViewById(R.id.scrollViewResult), true, true);
 
         winner = getIntent().getStringExtra("winner");
         teamA = getIntent().getStringExtra("teamA");
@@ -344,11 +347,12 @@ public class ResultActivity extends AppCompatActivity {
 
         try (FileOutputStream fos = new FileOutputStream(file)) {
             document.writeTo(fos);
-            document.close();
             shareFile(file);
         } catch (IOException e) {
             e.printStackTrace();
             Toast.makeText(this, "Error generating PDF", Toast.LENGTH_SHORT).show();
+        } finally {
+            document.close();
         }
     }
 

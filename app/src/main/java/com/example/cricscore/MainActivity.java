@@ -22,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
@@ -33,6 +34,7 @@ import com.example.cricscore.activity.ResultActivity;
 import com.example.cricscore.activity.ScoringActivity;
 import com.example.cricscore.activity.TossActivity;
 import com.example.cricscore.dataBase.AppDatabase;
+import com.example.cricscore.dataBase.EdgeToEdgeHelper;
 import com.example.cricscore.dataBase.LiveMatchStore;
 import com.example.cricscore.dataBase.SavedPlayersStore;
 import com.example.cricscore.dataBase.ThemeHelper;
@@ -72,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdgeHelper.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -84,6 +87,12 @@ public class MainActivity extends AppCompatActivity {
         pageHome = inflater.inflate(R.layout.page_home, null, false);
         pagePlayers = inflater.inflate(R.layout.page_add_players, null, false);
         pageRules = inflater.inflate(R.layout.page_rules, null, false);
+
+        EdgeToEdgeHelper.applySystemBarPadding(rvMainPager, true, false);
+        EdgeToEdgeHelper.applyBottomMargin(findViewById(R.id.cvPillNav));
+        EdgeToEdgeHelper.applySystemBarPadding(pageHome, false, false, true, false);
+        EdgeToEdgeHelper.applySystemBarPadding(pagePlayers, false, false, true, true);
+        EdgeToEdgeHelper.applySystemBarPadding(pageRules, false, false, true, false);
 
         tabHome = findViewById(R.id.tabHome);
         tabPlayers = findViewById(R.id.tabPlayers);
@@ -201,6 +210,7 @@ public class MainActivity extends AppCompatActivity {
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                 ));
+                ViewCompat.requestApplyInsets(page);
             }
 
             @Override

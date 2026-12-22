@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="content_max_width">2000dp</dimen>
+    <dimen name="wide_content_max_width">2000dp</dimen>
+</resources>

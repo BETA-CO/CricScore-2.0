@@ -30,8 +30,12 @@ public final class SavedPlayersStore {
     private static final String KEY_PLAYERS = "players_json";
     private static final String KEY_ALIASES = "player_aliases_json";
     private static final Gson GSON = new Gson();
-    private static final Type LIST_TYPE = new TypeToken<ArrayList<String>>() {}.getType();
-    private static final Type ALIAS_MAP_TYPE = new TypeToken<HashMap<String, ArrayList<String>>>() {}.getType();
+    private static final Type LIST_TYPE = TypeToken.getParameterized(ArrayList.class, String.class).getType();
+    private static final Type ALIAS_MAP_TYPE = TypeToken.getParameterized(
+            HashMap.class,
+            String.class,
+            TypeToken.getParameterized(ArrayList.class, String.class).getType()
+    ).getType();
 
     private SavedPlayersStore() {
     }

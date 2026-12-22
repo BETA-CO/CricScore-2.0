@@ -15,6 +15,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.cricscore.R;
+import com.example.cricscore.dataBase.EdgeToEdgeHelper;
 import com.example.cricscore.dataBase.SavedPlayersStore;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
@@ -39,8 +40,11 @@ public class PlayersSetupActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdgeHelper.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_players_setup);
+        EdgeToEdgeHelper.applySystemBarPadding(findViewById(R.id.llPlayersHeader), true, false);
+        EdgeToEdgeHelper.applySystemBarPadding(findViewById(R.id.scrollPlayersSetup), false, true, true);
 
         teamA = getIntent().getStringExtra("teamA");
         teamB = getIntent().getStringExtra("teamB");

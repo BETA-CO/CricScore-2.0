@@ -23,7 +23,6 @@ public abstract class AppDatabase extends RoomDatabase {
                             AppDatabase.class,
                             "cricscore_db"
                     )
-                    .fallbackToDestructiveMigration() // Automatically wipe and recreate the DB on schema change
                     .build();
                 }
             }
