@@ -15,6 +15,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.cricscore.R;
+import com.example.cricscore.dataBase.EdgeToEdgeHelper;
 import com.google.android.material.button.MaterialButton;
 
 import java.security.SecureRandom;
@@ -43,8 +44,10 @@ public class TossActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdgeHelper.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_toss);
+        EdgeToEdgeHelper.applySystemBarPadding(findViewById(R.id.rootToss), true, true);
 
         teamA = getIntent().getStringExtra("teamA");
         teamB = getIntent().getStringExtra("teamB");

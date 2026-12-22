@@ -1,21 +1,20 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Preserve generic signatures and inner-class/annotation metadata for Gson & Room under R8 full mode
+-keepattributes Signature, InnerClasses, EnclosingMethod, *Annotation*
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Gson TypeToken and parameterized type helpers
+-keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
+-keepclassmembers class com.google.gson.internal.$Gson$Types$* { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Keep Gson/Serializable model classes and all fields/constructors
+-keep class com.example.cricscore.activity.ScoringActivity$PlayerStats { *; }
+-keep class com.example.cricscore.activity.ScoringActivity$ScoreState { *; }
+-keep class com.example.cricscore.dataBase.LiveMatchStore$Draft { *; }
+-keep class com.example.cricscore.dataTypes.Match { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Room Database and generated _Impl classes (prevent stripping no-arg constructors under R8 full mode)
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class com.example.cricscore.dataBase.** { *; }
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+-dontwarn androidx.room.paging.**

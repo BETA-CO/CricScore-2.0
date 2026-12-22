@@ -2,6 +2,7 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootScoring"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground">
@@ -303,6 +304,7 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:text="Wicket"
+                android:textColor="?attr/colorOnSecondary"
                 android:elevation="0dp"
                 android:stateListAnimator="@null"
                 app:elevation="0dp"

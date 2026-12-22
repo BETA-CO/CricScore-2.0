@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.cricscore.R;
 import com.example.cricscore.dataBase.AppDatabase;
+import com.example.cricscore.dataBase.EdgeToEdgeHelper;
 import com.example.cricscore.dataBase.SavedPlayersStore;
 import com.example.cricscore.dataTypes.Match;
 import com.google.gson.Gson;
@@ -42,8 +43,10 @@ public class PlayerStatsActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdgeHelper.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_player_stats);
+        EdgeToEdgeHelper.applySystemBarPadding(findViewById(R.id.scrollPlayerStats), true, true);
 
         playerName = getIntent().getStringExtra("playerName");
         if (playerName == null || playerName.trim().isEmpty()) {
@@ -74,7 +77,7 @@ public class PlayerStatsActivity extends AppCompatActivity {
         new Thread(() -> {
             List<Match> allMatches = AppDatabase.getDatabase(this).matchDao().getAllMatches();
             Gson gson = new Gson();
-            Type listType = new TypeToken<ArrayList<ScoringActivity.PlayerStats>>() {}.getType();
+            Type listType = TypeToken.getParameterized(ArrayList.class, ScoringActivity.PlayerStats.class).getType();
 
             int matchesPlayed = 0;
             int innings = 0;

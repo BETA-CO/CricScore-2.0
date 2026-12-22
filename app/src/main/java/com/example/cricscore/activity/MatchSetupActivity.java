@@ -10,6 +10,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.cricscore.R;
+import com.example.cricscore.dataBase.EdgeToEdgeHelper;
 import com.example.cricscore.dataBase.SavedPlayersStore;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -29,8 +30,11 @@ public class MatchSetupActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdgeHelper.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_match_setup);
+        EdgeToEdgeHelper.applySystemBarPadding(findViewById(R.id.appBarMatchSetup), true, false);
+        EdgeToEdgeHelper.applySystemBarPadding(findViewById(R.id.scrollMatchSetup), false, true, true);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbarMatchSetup);
         toolbar.setNavigationOnClickListener(v -> finish());
