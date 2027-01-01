@@ -129,7 +129,7 @@ app/src/main/java/com/example/cricscore/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/<your-username>/CricScore.git
+   git clone https://github.com/BETA-CO/CricScore-2.0.git
    ```
 2. **Open in Android Studio**
    - Let Gradle sync dependencies automatically.
